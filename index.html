@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BornOmics dashboard</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#14231f;--muted:#5b6b66;--line:#dde5e2;--accent:#0f766e;--on:#fff;--bad:#b42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1614;--card:#18211f;--ink:#e8efed;--muted:#9bada7;--line:#2a3633;--accent:#3dbcae;--on:#06201c;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1614;--card:#18211f;--ink:#e8efed;--muted:#9bada7;--line:#2a3633;--accent:#3dbcae;--on:#06201c;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:0}h2{font-size:1rem;margin:24px 0 8px}
+.muted{color:var(--muted);font-size:.85rem}
+.note{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:12px 0;font-size:.85rem}
+.ranges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 4px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+.dates{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.dates label{font-size:.8rem;color:var(--muted)}
+input{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.tile b{display:block;font-size:1.25rem;overflow-wrap:anywhere}
+.wide{grid-column:1/-1}.wide b{font-size:2rem}
+.neg{color:var(--bad)}
+.best{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;justify-content:space-between;gap:12px}
+.track{height:8px;margin-top:4px}
+.track i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+ul{margin:8px 0 0;padding:0;list-style:none;font-size:.9rem;color:var(--muted)}
+.more{width:100%;margin-top:8px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>BornOmics Pharmacy</h1>
+<div class="muted" id="updated"></div>
+<div id="gate"><p id="msg">Sign in to see the figures.</p><button class="more" id="in">Sign in with Google</button></div>
+<div id="app" hidden>
+
+<div class="ranges" role="group" aria-label="Date range">
+<button id="r1" data-r="1" aria-pressed="false">Today</button>
+<button id="r7" data-r="7" aria-pressed="false">7 days</button>
+<button id="r30" data-r="30" aria-pressed="true">30 days</button>
+<button id="rc" data-r="c" aria-pressed="false">Pick dates</button>
+</div>
+<div class="dates" id="dates">
+<label>From<input type="date" id="from"></label>
+<label>To<input type="date" id="to"></label>
+</div>
+<p class="muted" id="period"></p>
+<p class="muted" id="warn"></p>
+
+<div class="tiles">
+<div class="card tile wide"><span class="muted">Sales</span><b id="sales"></b><span class="muted" id="count"></span></div>
+<div class="card tile"><span class="muted">Gross profit</span><b id="gross"></b><span class="muted">sales minus cost of items</span></div>
+<div class="card tile"><span class="muted">Expenses</span><b id="exp"></b></div>
+<div class="card tile wide"><span class="muted">Net profit (after expenses)</span><b id="net"></b></div>
+</div>
+
+<h2>Stock value now</h2>
+<div class="tiles">
+<div class="card tile"><span class="muted">At cost price</span><b id="stockc"></b></div>
+<div class="card tile"><span class="muted">At selling price</span><b id="stocks"></b></div>
+</div>
+
+<h2>Best sellers</h2>
+<div class="card best" id="best"></div>
+
+<h2>Sales</h2>
+<div class="card" id="list"></div>
+<button class="more" id="more">Show more</button>
+<button class="more" id="out">Sign out</button>
+</div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {getDatabase,ref,query,orderByKey,startAt,endAt,onValue} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyCxeQAYtg1Ztq-pekvr8SeFtWe3CQwc_pQ",
+  authDomain:"bornomics-dashboard.firebaseapp.com",
+  databaseURL:"https://bornomics-dashboard-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"bornomics-dashboard",
+  appId:"1:29633934873:web:4e9db73b5fe523fdce9c88"
+});
+const auth=getAuth(app),db=getDatabase(app);
+const $=id=>document.getElementById(id);
+const day=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const ago=n=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate()-n)};
+const naira=v=>(v<0?"-":"")+"₦"+Math.abs(v).toLocaleString("en-NG",{maximumFractionDigits:2});
+const nice=s=>new Date(s+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+let range="30",shown=20,days={},stopDays=null,stopMeta=null;
+
+function fail(){
+  $("app").hidden=true;$("gate").hidden=false;$("updated").textContent="";
+  $("msg").textContent=(auth.currentUser?.email||"This account")+" is not allowed to see these figures.";
+  signOut(auth);
+}
+function load(){
+  let a=$("from").value,b=$("to").value;
+  if(range!="c"){a=day(ago(range-1));b=day(ago(0));$("from").value=a;$("to").value=b}
+  if(!a||!b)return;
+  if(a>b)[a,b]=[b,a];
+  $("period").textContent=a==b?nice(a):nice(a)+" to "+nice(b);
+  stopDays?.();
+  stopDays=onValue(query(ref(db,"dashboard/days"),orderByKey(),startAt(a),endAt(b)),snap=>{days=snap.val()||{};draw()},fail);
+}
+function draw(){
+  const list=Object.entries(days),add=k=>list.reduce((t,[,d])=>t+(d[k]||0),0);
+  const sales=list.flatMap(([date,d])=>(d.sales||[]).map(s=>({...s,date}))).sort((x,y)=>(y.date+y.t).localeCompare(x.date+x.t));
+  const gross=add("gross"),exp=add("exp"),net=gross-exp;
+  $("sales").textContent=naira(add("total"));$("count").textContent=sales.length+" sales";
+  $("gross").textContent=naira(gross);$("exp").textContent=naira(exp);
+  $("net").textContent=naira(net);$("net").className=net<0?"neg":"";
+  $("warn").textContent=add("nocost")?`${naira(add("nocost"))} of sales have no recorded cost and are not counted in profit.`:"";
+  const by={};sales.forEach(s=>(s.i||[]).forEach(([n,q,v])=>{const o=by[n]||(by[n]={q:0,v:0});o.q+=q;o.v+=v}));
+  const top=Object.entries(by).sort((x,y)=>y[1].q-x[1].q).slice(0,5);
+  $("best").replaceChildren(...top.map(([name,o])=>{
+    const w=el("div"),r=el("div",null,"row"),t=el("div",null,"track"),bar=el("i");
+    r.append(el("span",name),el("span",o.q+" sold","muted"));
+    bar.style.width=(o.q/top[0][1].q*100)+"%";t.append(bar);w.append(r,t,el("div",naira(o.v),"muted"));return w}));
+  if(!top.length)$("best").textContent="No sales in these dates.";
+  const open=new Set([...document.querySelectorAll("details[open]")].map(d=>d.dataset.k));
+  $("list").replaceChildren(...sales.slice(0,shown).map(x=>{
+    const d=el("details"),m=el("summary"),u=el("ul");
+    d.dataset.k=x.date+x.t+x.a;d.open=open.has(d.dataset.k);
+    m.append(el("span",nice(x.date)+", "+x.t+(x.r?" ("+x.r.toLowerCase()+")":"")),el("b",naira(x.a)));
+    (x.i||[]).forEach(([n,q,v])=>u.append(el("li",`${q} × ${n}: ${naira(v)}`)));
+    d.append(m,u);return d}));
+  if(!sales.length)$("list").textContent="No sales in these dates.";
+  $("more").hidden=sales.length<=shown;
+}
+document.querySelectorAll("[data-r]").forEach(btn=>btn.onclick=()=>{
+  range=btn.dataset.r;shown=20;
+  document.querySelectorAll("[data-r]").forEach(o=>o.setAttribute("aria-pressed",o==btn));
+  $("dates").style.display=range=="c"?"grid":"none";load()});
+$("from").onchange=$("to").onchange=()=>{shown=20;load()};
+$("more").onclick=()=>{shown+=20;draw()};
+$("in").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{$("msg").textContent="Sign-in did not finish ("+e.code+"). Try again."});
+$("out").onclick=()=>{$("msg").textContent="Sign in to see the figures.";signOut(auth)};
+onAuthStateChanged(auth,user=>{
+  stopDays?.();stopMeta?.();
+  $("app").hidden=!user;$("gate").hidden=!!user;
+  if(!user){$("updated").textContent="";return}
+  stopMeta=onValue(ref(db,"dashboard/meta"),snap=>{
+    const m=snap.val();
+    $("updated").textContent=m?"Last updated "+new Date(m.updated).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Nothing has been sent yet.";
+    $("stockc").textContent=m?naira(m.stockCost):"-";$("stocks").textContent=m?naira(m.stockRetail):"-";
+  },fail);
+  load();
+});
+// keep "Today" correct if the page stays open past midnight
+let today=day(ago(0));setInterval(()=>{if(today!=day(ago(0))){today=day(ago(0));if(auth.currentUser)load()}},60000);
+</script>
+</body>
+</html>
