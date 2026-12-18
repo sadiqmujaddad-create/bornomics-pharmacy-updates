@@ -54,7 +54,7 @@ details{border-top:1px solid var(--line);padding:12px 0}
 details:first-child{border-top:0}
 summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary b{font:500 1.45rem/1.15 var(--sans);letter-spacing:-.01em}
+summary b{font:600 1rem/1.2 var(--sans)}
 ul{margin:8px 0 0;padding:0;list-style:none;font-size:.85rem;color:var(--muted)}
 .more{display:block;width:100%;margin-top:14px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:12px}
 #in{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -63,10 +63,9 @@ ul{margin:8px 0 0;padding:0;list-style:none;font-size:.85rem;color:var(--muted)}
 .hit+.hit{border-top:1px solid var(--line)}
 .hit .n{grid-column:1/-1;font-weight:600}
 .hit dl{margin:0}.hit dt{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
-.hit dd{margin:2px 0 0;font:500 1.45rem/1.15 var(--sans);letter-spacing:-.01em}
+.hit dd{margin:2px 0 0;font:500 1.15rem/1.2 var(--sans)}
 .hit .vals{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .out{color:var(--bad)}.low{color:var(--accent)}
-.fig{font:500 1.45rem/1.15 var(--sans);letter-spacing:-.01em}
 .hint{padding:14px 0;color:var(--muted);font-size:.85rem}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -182,7 +181,7 @@ function draw(){
   $("best").replaceChildren(...top.map(([name,o])=>{
     const w=el("div"),r=el("div",null,"row"),t=el("div",null,"track"),bar=el("i");
     r.append(el("span",name),el("span",o.q+" sold","muted"));
-    bar.style.width=(o.q/top[0][1].q*100)+"%";t.append(bar);w.append(r,t,el("div",naira(o.v),"fig"));return w}));
+    bar.style.width=(o.q/top[0][1].q*100)+"%";t.append(bar);w.append(r,t,el("div",naira(o.v),"muted"));return w}));
   if(!top.length)$("best").textContent="No sales in these dates.";
   const open=new Set([...document.querySelectorAll("details[open]")].map(d=>d.dataset.k));
   $("list").replaceChildren(...sales.slice(0,shown).map(x=>{
