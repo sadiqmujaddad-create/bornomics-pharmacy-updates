@@ -5,45 +5,82 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BornOmics dashboard</title>
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f6f5;--card:#fff;--ink:#14231f;--muted:#5b6b66;--line:#dde5e2;--accent:#0f766e;--on:#fff;--bad:#b42318;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1614;--card:#18211f;--ink:#e8efed;--muted:#9bada7;--line:#2a3633;--accent:#3dbcae;--on:#06201c;--bad:#ff8a80;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1614;--card:#18211f;--ink:#e8efed;--muted:#9bada7;--line:#2a3633;--accent:#3dbcae;--on:#06201c;--bad:#ff8a80;color-scheme:dark}
+/* Layout idea: a quiet ledger. Ivory paper, ink type, one brass accent, hairlines instead of boxes, serif numerals. */
+:root{--bg:#f6f3ed;--card:#fffdf9;--ink:#1c1b18;--muted:#7a7468;--line:#e5dfd3;--accent:#9a7a36;--on:#fffdf9;--bad:#a63a2b;--good:#3d6b4f;color-scheme:light;
+--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131210;--card:#1b1a17;--ink:#f1ece1;--muted:#a29b8c;--line:#2c2a25;--accent:#cfa95c;--on:#17150f;--bad:#e58a7a;--good:#8fc2a0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131210;--card:#1b1a17;--ink:#f1ece1;--muted:#a29b8c;--line:#2c2a25;--accent:#cfa95c;--on:#17150f;--bad:#e58a7a;--good:#8fc2a0;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:1.25rem;margin:0}h2{font-size:1rem;margin:24px 0 8px}
-.muted{color:var(--muted);font-size:.85rem}
-.note{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:12px 0;font-size:.85rem}
-.ranges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 4px;cursor:pointer}
-button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
-.dates{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.dates label{font-size:.8rem;color:var(--muted)}
-input{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
-.tile b{display:block;font-size:1.25rem;overflow-wrap:anywhere}
-.wide{grid-column:1/-1}.wide b{font-size:2rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:28px 18px 48px}
+header{text-align:center;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.brand{font:600 1.7rem/1 var(--serif);letter-spacing:.32em;text-transform:uppercase;margin:0;text-wrap:balance}
+.sub{font-size:.68rem;letter-spacing:.34em;text-transform:uppercase;color:var(--accent);margin-top:8px}
+.muted{color:var(--muted);font-size:.8rem}
+#updated{margin-top:10px}
+h2{font:600 .68rem/1 var(--sans);letter-spacing:.28em;text-transform:uppercase;color:var(--accent);margin:34px 0 12px;display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.ranges{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+button{font:500 .8rem var(--sans);letter-spacing:.04em;color:var(--ink);background:transparent;border:0;padding:11px 4px;cursor:pointer}
+.ranges button+button{border-left:1px solid var(--line)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.dates{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dates label{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:4px}
+input[type=search]{border-radius:999px;padding:13px 18px;margin:0}
+#period{margin:16px 0 0;text-align:center;letter-spacing:.08em}
+#warn{text-align:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);background:var(--card);border-radius:14px;margin-top:14px}
+.tile{padding:16px 16px 14px}
+.tile>span:first-child{display:block;font-size:.66rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.tile b{display:block;font:600 1.55rem/1.15 var(--serif);margin-top:6px;overflow-wrap:anywhere}
+.tile .muted{font-size:.72rem}
+.wide{grid-column:1/-1}.wide b{font-size:2.5rem}
+.sum .tile:nth-child(n+2){border-top:1px solid var(--line)}
+.sum .tile:nth-child(3),.stk .tile:nth-child(2){border-left:1px solid var(--line)}
+.sum .tile:nth-child(3){border-top:1px solid var(--line)}
 .neg{color:var(--bad)}
-.best{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 16px}
+.best{display:flex;flex-direction:column}
+.best>div{padding:12px 0}.best>div+div{border-top:1px solid var(--line)}
 .row{display:flex;justify-content:space-between;gap:12px}
-.track{height:8px;margin-top:4px}
-.track i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
-details{border-top:1px solid var(--line);padding:10px 0}
-details:first-of-type{border-top:0}
-summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px}
-ul{margin:8px 0 0;padding:0;list-style:none;font-size:.9rem;color:var(--muted)}
-.more{width:100%;margin-top:8px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.track{height:2px;margin:8px 0 6px;background:var(--line)}
+.track i{display:block;height:100%;background:var(--accent)}
+details{border-top:1px solid var(--line);padding:12px 0}
+details:first-child{border-top:0}
+summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary b{font:600 1.1rem/1.2 var(--serif)}
+ul{margin:8px 0 0;padding:0;list-style:none;font-size:.85rem;color:var(--muted)}
+.more{display:block;width:100%;margin-top:14px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:12px}
+#in{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#gate{text-align:center;padding:24px 0}
+.hit{display:grid;grid-template-columns:1fr repeat(3,auto);gap:4px 16px;padding:12px 0;align-items:baseline}
+.hit+.hit{border-top:1px solid var(--line)}
+.hit .n{grid-column:1/-1;font-weight:600}
+.hit dl{margin:0}.hit dt{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.hit dd{margin:2px 0 0;font:600 1.15rem/1.2 var(--serif)}
+.hit .vals{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.out{color:var(--bad)}.low{color:var(--accent)}
+.hint{padding:14px 0;color:var(--muted);font-size:.85rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<h1>BornOmics Pharmacy</h1>
-<div class="muted" id="updated"></div>
+<header><h1 class="brand">BornOmics</h1><div class="sub">Pharmacy</div><div class="muted" id="updated"></div></header>
 <div id="gate"><p id="msg">Sign in to see the figures.</p><button class="more" id="in">Sign in with Google</button></div>
 <div id="app" hidden>
+<h2>Find an item</h2>
+<input type="search" id="q" placeholder="Search by name" autocomplete="off" aria-label="Search items">
+<div class="card" id="found"><div class="hint">Type a name to see its price, cost and stock.</div></div>
+
+<h2>Period</h2>
 
 <div class="ranges" role="group" aria-label="Date range">
 <button id="r1" data-r="1" aria-pressed="false">Today</button>
@@ -58,17 +95,17 @@ ul{margin:8px 0 0;padding:0;list-style:none;font-size:.9rem;color:var(--muted)}
 <p class="muted" id="period"></p>
 <p class="muted" id="warn"></p>
 
-<div class="tiles">
-<div class="card tile wide"><span class="muted">Sales</span><b id="sales"></b><span class="muted" id="count"></span></div>
-<div class="card tile"><span class="muted">Gross profit</span><b id="gross"></b><span class="muted">sales minus cost of items</span></div>
-<div class="card tile"><span class="muted">Expenses</span><b id="exp"></b></div>
-<div class="card tile wide"><span class="muted">Net profit (after expenses)</span><b id="net"></b></div>
+<div class="tiles sum">
+<div class="tile wide"><span class="muted">Sales</span><b id="sales"></b><span class="muted" id="count"></span></div>
+<div class="tile"><span class="muted">Gross profit</span><b id="gross"></b><span class="muted">sales minus cost of items</span></div>
+<div class="tile"><span class="muted">Expenses</span><b id="exp"></b></div>
+<div class="tile wide"><span class="muted">Net profit (after expenses)</span><b id="net"></b></div>
 </div>
 
 <h2>Stock value now</h2>
-<div class="tiles">
-<div class="card tile"><span class="muted">At cost price</span><b id="stockc"></b></div>
-<div class="card tile"><span class="muted">At selling price</span><b id="stocks"></b></div>
+<div class="tiles stk">
+<div class="tile"><span class="muted">At cost price</span><b id="stockc"></b></div>
+<div class="tile"><span class="muted">At selling price</span><b id="stocks"></b></div>
 </div>
 
 <h2>Best sellers</h2>
@@ -99,12 +136,28 @@ const ago=n=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.
 const naira=v=>(v<0?"-":"")+"₦"+Math.abs(v).toLocaleString("en-NG",{maximumFractionDigits:2});
 const nice=s=>new Date(s+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
 function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
-let range="30",shown=20,days={},stopDays=null,stopMeta=null;
+let range="30",shown=20,days={},items=[],stopDays=null,stopMeta=null,stopItems=null;
 
 function fail(){
   $("app").hidden=true;$("gate").hidden=false;$("updated").textContent="";
   $("msg").textContent=(auth.currentUser?.email||"This account")+" is not allowed to see these figures.";
   signOut(auth);
+}
+function drawFound(){
+  const words=$("q").value.toLowerCase().split(/\s+/).filter(Boolean),box=$("found");
+  if(!words.length){box.replaceChildren(el("div","Type a name to see its price, cost and stock.","hint"));return}
+  if(!items.length){box.replaceChildren(el("div","The item list has not been sent yet.","hint"));return}
+  const hit=items.filter(r=>{const n=String(r[0]).toLowerCase();return words.every(w=>n.includes(w))})
+    .sort((a,b)=>{const f=r=>String(r[0]).toLowerCase().startsWith(words[0])?0:1;return f(a)-f(b)});
+  if(!hit.length){box.replaceChildren(el("div","No item matches.","hint"));return}
+  const rows=hit.slice(0,25).map(([name,price,cost,stock])=>{
+    const w=el("div",null,"hit"),v=el("div",null,"vals");
+    const cell=(label,text,cls)=>{const d=el("dl"),t=el("dt",label),dd=el("dd",text,cls);d.append(t,dd);return d};
+    v.append(cell("Price",naira(price)),cell("Last cost",cost>0?naira(cost):"-"),
+             cell("In stock",stock>0?String(stock):"Out",stock>0?"":"out"));
+    w.append(el("div",name,"n"),v);return w});
+  if(hit.length>25)rows.push(el("div","Showing 25 of "+hit.length+". Type more to narrow it down.","hint"));
+  box.replaceChildren(...rows);
 }
 function load(){
   let a=$("from").value,b=$("to").value;
@@ -119,7 +172,7 @@ function draw(){
   const list=Object.entries(days),add=k=>list.reduce((t,[,d])=>t+(d[k]||0),0);
   const sales=list.flatMap(([date,d])=>(d.sales||[]).map(s=>({...s,date}))).sort((x,y)=>(y.date+y.t).localeCompare(x.date+x.t));
   const gross=add("gross"),exp=add("exp"),net=gross-exp;
-  $("sales").textContent=naira(add("total"));$("count").textContent=sales.length+" sales";
+  $("sales").textContent=naira(add("total"));$("count").textContent=sales.length+(sales.length==1?" sale":" sales");
   $("gross").textContent=naira(gross);$("exp").textContent=naira(exp);
   $("net").textContent=naira(net);$("net").className=net<0?"neg":"";
   $("warn").textContent=add("nocost")?`${naira(add("nocost"))} of sales have no recorded cost and are not counted in profit.`:"";
@@ -145,11 +198,12 @@ document.querySelectorAll("[data-r]").forEach(btn=>btn.onclick=()=>{
   document.querySelectorAll("[data-r]").forEach(o=>o.setAttribute("aria-pressed",o==btn));
   $("dates").style.display=range=="c"?"grid":"none";load()});
 $("from").onchange=$("to").onchange=()=>{shown=20;load()};
+$("q").oninput=drawFound;
 $("more").onclick=()=>{shown+=20;draw()};
 $("in").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{$("msg").textContent="Sign-in did not finish ("+e.code+"). Try again."});
 $("out").onclick=()=>{$("msg").textContent="Sign in to see the figures.";signOut(auth)};
 onAuthStateChanged(auth,user=>{
-  stopDays?.();stopMeta?.();
+  stopDays?.();stopMeta?.();stopItems?.();
   $("app").hidden=!user;$("gate").hidden=!!user;
   if(!user){$("updated").textContent="";return}
   stopMeta=onValue(ref(db,"dashboard/meta"),snap=>{
@@ -157,6 +211,7 @@ onAuthStateChanged(auth,user=>{
     $("updated").textContent=m?"Last updated "+new Date(m.updated).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Nothing has been sent yet.";
     $("stockc").textContent=m?naira(m.stockCost):"-";$("stocks").textContent=m?naira(m.stockRetail):"-";
   },fail);
+  stopItems=onValue(ref(db,"dashboard/items"),snap=>{items=Object.values(snap.val()||{});drawFound()},fail);
   load();
 });
 // keep "Today" correct if the page stays open past midnight
